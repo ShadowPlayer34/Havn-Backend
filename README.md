@@ -153,6 +153,36 @@ state is a 304 with no body. Needs no coordinates — a client can hold the
 overlay and answer "am I in a zone" locally without telling the server where
 its user is.
 
+### Reaching it from a phone
+
+Compose binds the database, Redis and the API to `127.0.0.1` only. Nothing is
+reachable from the Wi-Fi the machine is on, so the weak local passwords stay on
+this machine. A real iPhone reaches the API through
+[Tailscale](https://tailscale.com) instead. Install it on the Mac and the phone,
+sign in to the same account, then:
+
+```bash
+tailscale serve --bg 8000      # https://<mac>.<tailnet>.ts.net → 127.0.0.1:8000
+tailscale serve status
+tailscale serve reset          # stop serving
+```
+
+`serve` is reachable only from devices in your tailnet and comes with a real
+HTTPS certificate. Never use `tailscale funnel` here: it puts the API on the
+public internet, and the API has no authentication.
+
+To let one more person test, share only the Mac with them (admin console →
+Machines → Share). Sharing gives them that machine and nothing else in your
+tailnet. In the tailnet policy, limit shared users to the HTTPS port so they
+cannot reach anything else the Mac listens on:
+
+```json
+"grants": [
+  { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
+  { "src": ["autogroup:shared"], "dst": ["*"], "ip": ["443"] }
+]
+```
+
 ## The hot path
 
 `GET /api/v1/threats/check` performs **no network I/O**. Active threats in a
